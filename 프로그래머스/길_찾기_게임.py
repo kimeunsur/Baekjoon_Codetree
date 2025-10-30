@@ -1,41 +1,51 @@
 import sys
 sys.setrecursionlimit(10**6)
-
-def build(nodes, tree):
-    if not nodes:
-        return None
-    x, y, idx = nodes[0]
-    # 분할 자체가 O(n)이라 최악 O(n^2)이지만, N이 크지 않으면 통과됨
-    left_nodes  = [n for n in nodes[1:] if n[0] < x]
-    right_nodes = [n for n in nodes[1:] if n[0] > x]
-
-    left_idx  = build(left_nodes, tree)
-    right_idx = build(right_nodes, tree)
-    tree[idx] = (left_idx, right_idx)
-    return idx
-
-def preorder_traverse(idx, tree, out):
+def insert(tree,node,root_idx,nodeidx):
+    nx=node[0]
+    cur=root_idx
+    while True:
+        cx=nodeidx[cur][0]
+        l,r=tree.get(cur,(None,None))
+        if nx<cx:
+            if l is None:
+                tree[cur]=(node[2],r)
+                tree.setdefault(node[2],(None,None))
+                break
+            else:
+                cur=l
+        else:
+            if r is None:
+                tree[cur]=(l,node[2])
+                tree.setdefault(node[2],(None,None))
+                break
+            else:
+                cur=r  
+def preorder(tree, idx, out):
     if idx is None:
         return
+    l,r=tree.get(idx,(None,None))
     out.append(idx)
-    l, r = tree.get(idx, (None, None))
-    preorder_traverse(l, tree, out)
-    preorder_traverse(r, tree, out)
-
-def postorder_traverse(idx, tree, out):
+    preorder(tree,l,out)
+    preorder(tree,r,out)
+def postorder(tree,idx,out):
     if idx is None:
         return
-    l, r = tree.get(idx, (None, None))
-    postorder_traverse(l, tree, out)
-    postorder_traverse(r, tree, out)
+    l,r=tree.get(idx,(None,None))
+    postorder(tree,l,out)
+    postorder(tree,r,out)
     out.append(idx)
-
 def solution(nodeinfo):
-    nodes = [(x, y, i+1) for i, (x, y) in enumerate(nodeinfo)]
-    nodes.sort(key=lambda t: (-t[1], t[0]))
-    tree = {}
-    root_idx = build(nodes, tree)
-    pre, post = [], []
-    preorder_traverse(root_idx, tree, pre)
-    postorder_traverse(root_idx, tree, post)
-    return [pre, post]
+    if not nodeinfo:  # ← 안전장치(빈 입력)
+        return [[], []]
+    nodes=[(x,y,i+1) for i,(x,y) in enumerate(nodeinfo)]
+    nodes.sort(key=lambda x:(-x[1],x[0]))
+    nodeidx=dict((t[2],t) for t in nodes)
+    root_idx=nodes[0][2]
+    tree={}
+    tree.setdefault(root_idx,(None,None))
+    for node in nodes[1:]:
+        insert(tree,node,root_idx,nodeidx)
+    pre,post=[],[]
+    preorder(tree,root_idx,pre)
+    postorder(tree,root_idx,post)
+    return [pre,post]
